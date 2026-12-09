@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pikachu Trang Béo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="arcade-wrapper">
+    <!-- 5 thẻ thông số trên cùng -->
+    <header class="top-cards">
+      <div class="stat-card">
+        <span class="stat-label">BÀN</span>
+        <span id="level-val" class="stat-value val-blue">1</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">LƯỢT ĐỔI</span>
+        <span id="shuffle-val" class="stat-value val-purple">10</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">ĐIỂM</span>
+        <span id="score-val" class="stat-value val-gold">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">KỶ LỤC</span>
+        <span id="best-val" class="stat-value val-green">0</span>
+      </div>
+      <button id="open-lb-btn" class="stat-card card-btn" title="Xem bảng xếp hạng">
+        <span class="stat-label">XẾP HẠNG</span>
+        <span class="stat-value val-gold">🏆</span>
+      </button>
+    </header>
+
+    <!-- Dải thông tin phụ & Thanh thời gian -->
+    <div class="status-strip">
+      <span id="mode-info" class="mode-pill">Cơ chế: Đứng yên • 9×16</span>
+      <span id="toast" class="toast hidden"></span>
+    </div>
+
+    <div class="time-bar-container">
+      <div id="time-bar" class="time-bar"></div>
+      <span id="time-text" class="time-text">10:00</span>
+    </div>
+
+    <!-- Bàn cờ chính -->
+    <main class="board-stage">
+      <div class="board-wrapper">
+        <div id="board" class="board"></div>
+        <canvas id="line-canvas"></canvas>
+      </div>
+    </main>
+
+    <!-- Thanh công cụ dưới đáy -->
+    <footer class="bottom-dock">
+      <button id="sound-btn" class="dock-btn">
+        <span id="sound-icon">🔊</span>
+        <span>Âm thanh</span>
+      </button>
+
+      <button id="shuffle-btn" class="dock-btn">
+        <span>🔀</span>
+        <span>Đổi vị trí</span>
+      </button>
+
+      <button id="hint-btn" class="dock-btn dock-btn-hint">
+        <span>💡</span>
+        <span>Gợi ý</span>
+        <span id="hint-badge" class="badge-count">3</span>
+      </button>
+
+      <div class="dock-select-wrap">
+        <label for="theme-select" class="dock-sublabel">🎨 Chủ đề</label>
+        <select id="theme-select" class="dock-select">
+          <option value="pokemon" selected>Pokémon</option>
+          <option value="animals">Động vật</option>
+          <option value="fruits">Trái cây</option>
+          <option value="magic">Phép thuật</option>
+        </select>
+      </div>
+
+      <div class="dock-select-wrap">
+        <label for="size-select" class="dock-sublabel">▦ Cỡ bàn</label>
+        <select id="size-select" class="dock-select">
+          <option value="6x8">6×8</option>
+          <option value="8x12">8×12</option>
+          <option value="10x14">10×14</option>
+          <option value="16x9" selected>16×9</option>
+        </select>
+      </div>
+
+      <button id="restart-btn" class="dock-btn">
+        <span>↺</span>
+        <span>Chơi lại</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Modal Bảng Xếp Hạng -->
+  <div id="lb-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>🏆 Bảng Xếp Hạng</h2>
+        <button id="close-lb-btn" class="modal-close">✕</button>
+      </div>
+      <div class="modal-toolbar">
+        <select id="lb-filter">
+          <option value="ALL">Tất cả cỡ bàn</option>
+          <option value="16x9">16×9</option>
+          <option value="10x14">10×14</option>
+          <option value="8x12">8×12</option>
+          <option value="6x8">6×8</option>
+        </select>
+        <button id="clear-lb-btn" class="btn-danger-sm">Xóa lịch sử</button>
+      </div>
+      <ol id="leaderboard-list" class="leaderboard-list"></ol>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
