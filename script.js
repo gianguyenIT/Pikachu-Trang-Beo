@@ -191,10 +191,15 @@ function computeLevelTime(r, c, lvl) {
 }
 
 function getDistinctSpeciesCount(pairCount, lvl) {
-  // Level 1 dùng khoảng 18-22 loại hình cho dễ nhìn; tăng dần tới tối đa 36 loại để bố trí khó hơn
-  const baseTypes = Math.min(20, pairCount);
-  const extraTypes = Math.floor((lvl - 1) * 2.5);
-  return Math.min(36, pairCount, baseTypes + extraTypes);
+  // Tăng nhanh số loại hình theo level để ít cặp trùng nhau, khó quét hơn
+  const baseTypes = Math.min(24, pairCount);
+  const growth = (lvl - 1) * 4;
+  return Math.min(36, pairCount, baseTypes + growth);
+}
+
+// Tính khoảng cách Manhattan giữa 2 ô
+function manhattanDist(a, b) {
+  return Math.abs(a.r - b.r) + Math.abs(a.c - b.c);
 }
 
 function pickShiftModeForLevel(lvl) {
@@ -302,29 +307,98 @@ function startLevel(targetLevel) {
   startTimer();
 }
 
+// Tạo lưới với độ khó: đẩy các cặp giống nhau ra xa và hạn chế nằm kề/cùng trục dễ nối
 function generateGrid() {
   const playableCount = rows * cols;
   const pairCount = Math.floor(playableCount / 2);
   const distinctCount = getDistinctSpeciesCount(pairCount, level);
 
-  // Chọn ngẫu nhiên distinctCount chỉ số icon (0..35)
-  const indices = shuffleArray([...Array(36).keys()]).slice(0, distinctCount);
-  const items = [];
+  // Khoảng cách tối thiểu tăng dần theo level (nhưng không vượt quá kích thước bàn)
+  const maxPossibleDist = rows + cols;
+  const minDesiredDist = Math.min(
+    Math.floor(maxPossibleDist * 0.65),
+    4 + Math.min(level, 10) * 2
+  );
 
-  for (let i = 0; i < pairCount; i++) {
-    const iconIndex = indices[i % indices.length];
-    items.push(iconIndex, iconIndex);
-  }
-
-  shuffleArray(items);
-
-  grid = Array.from({ length: rows + 2 }, () => Array(cols + 2).fill(null));
-  let idx = 0;
+  // Danh sách toàn bộ ô chơi hợp lệ (1..rows, 1..cols)
+  const allCoords = [];
   for (let r = 1; r <= rows; r++) {
     for (let c = 1; c <= cols; c++) {
-      grid[r][c] = items[idx++] ?? null;
+      allCoords.push({ r, c });
     }
   }
+
+  // Tạo danh sách các cặp icon cần đặt
+  const indices = shuffleArray([...Array(36).keys()]).slice(0, distinctCount);
+  const pairs = [];
+  for (let i = 0; i < pairCount; i++) {
+    const iconIdx = indices[i % indices.length];
+    pairs.push(iconIdx, iconIdx);
+  }
+  shuffleArray(pairs);
+
+  // Thử xếp nhiều lần để chọn cấu hình có điểm "khó tìm" cao nhất
+  let bestGrid = null;
+  let bestDifficultyScore = -Infinity;
+
+  const attempts = 25;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const candidate = Array.from({ length: rows + 2 }, () => Array(cols + 2).fill(null));
+    const available = shuffleArray([...allCoords]);
+    let difficultyScore = 0;
+
+    for (let i = 0; i < pairs.length; i += 2) {
+      const iconA = pairs[i];
+      const iconB = pairs[i + 1];
+
+      if (available.length < 2) break;
+
+      const posA = available.pop();
+
+      // Tìm vị trí cho posB sao cho xa posA và không nằm kề ngay cạnh
+      let bestIdx = -1;
+      let bestPairScore = -Infinity;
+
+      // Xét tối đa 60 ô trống ngẫu nhiên để chạy nhanh kể cả trên bàn 16x9 (144 ô)
+      const sampleLimit = Math.min(available.length, 60);
+      for (let k = 0; k < sampleLimit; k++) {
+        const randIdx = Math.floor(Math.random() * available.length);
+        const candPos = available[randIdx];
+        const dist = manhattanDist(posA, candPos);
+        const isAdjacent = dist === 1;
+        const sameRowOrCol = candPos.r === posA.r || candPos.c === posA.c;
+
+        // Phạt nặng nếu nằm kề nhau (dist === 1), phạt nhẹ nếu cùng hàng/cột
+        let s = dist * 10;
+        if (dist >= minDesiredDist) s += 35;
+        if (isAdjacent) s -= 120;
+        if (sameRowOrCol && level >= 2) s -= 15;
+
+        if (s > bestPairScore) {
+          bestPairScore = s;
+          bestIdx = randIdx;
+        }
+      }
+
+      const posB = available.splice(bestIdx, 1)[0];
+      candidate[posA.r][posA.c] = iconA;
+      candidate[posB.r][posB.c] = iconB;
+      difficultyScore += bestPairScore;
+    }
+
+    // Nếu bàn cờ lẻ ô (hiếm), đặt nốt ô còn lại
+    if (available.length === 1 && pairs.length % 2 !== 0) {
+      const lastPos = available.pop();
+      candidate[lastPos.r][lastPos.c] = pairs[pairs.length - 1];
+    }
+
+    if (difficultyScore > bestDifficultyScore) {
+      bestDifficultyScore = difficultyScore;
+      bestGrid = candidate;
+    }
+  }
+
+  grid = bestGrid;
 }
 
 function renderBoard() {
